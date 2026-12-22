@@ -2,11 +2,11 @@
 
 # Reanimated Cookbook
 
-**101 copy-ready React Native Reanimated animations, from a simple fade to full app interactions.**
+**114 copy-ready React Native Reanimated animations, from a simple fade to full app interactions.**
 
 Each recipe has a live preview, Reanimated 4 and Reanimated 3 code, native ports for Flutter, SwiftUI and Jetpack Compose, and a one-line `/anim` command to paste into an AI coding assistant.
 
-![Animations](https://img.shields.io/badge/animations-101-0f5c5c)
+![Animations](https://img.shields.io/badge/animations-114-0f5c5c)
 ![Reanimated](https://img.shields.io/badge/Reanimated-4%20%2B%203-3355cc)
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?logo=typescript&logoColor=white)
@@ -41,9 +41,9 @@ Each recipe has a live preview, Reanimated 4 and Reanimated 3 code, native ports
 
 | Level | Count | Examples |
 | --- | :-: | --- |
-| Basic | 30 | Fade in, slide in, count-up, toast, typewriter, animated checkbox |
-| Mid | 40 | Speed dial, segmented control, slide to confirm, spinning prize wheel, 3D tilt card |
-| Advanced | 31 | Liquid swipe, reorder list, emoji reactions, fly to cart, shape morph |
+| Basic | 34 | Fade in, slide in, count-up, toast, typewriter, karaoke captions |
+| Mid | 46 | Speed dial, segmented control, stagger grid ripple, magnetic button, scrubbed timeline |
+| Advanced | 34 | Liquid swipe, reorder list, curved motion path, 3D perspective orbit, resize & rotate box |
 
 **24 recipes recreate real app interactions** featured in William Candillon's series *Can it be done in React Native?*, including Apple Wallet, Apple Activity, Spotify, Instagram, Snapchat, Telegram, WhatsApp, Duolingo, Headspace, Uber Eats, Coinbase and the iPod click wheel.
 
@@ -108,6 +108,7 @@ reanimated-cookbook/
 │   ├── animations-extra.ts     # 10 more everyday UI additions
 │   ├── animations-plus.ts      # 16 text, loader and form-control animations
 │   ├── animations-final.ts     # 17 gesture, sensor and layout-driven animations
+│   ├── animations-threads.ts   # 13 motion-library inspired animations (Remotion, Anime.js, Manim…)
 │   ├── flutter.ts              # Flutter ports, keyed by animation id
 │   ├── swiftui.ts              # SwiftUI ports
 │   └── compose.ts              # Jetpack Compose ports

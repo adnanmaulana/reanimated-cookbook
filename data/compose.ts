@@ -2794,4 +2794,314 @@ Column(horizontalAlignment = Alignment.CenterHorizontally) {
     Button(onClick = { spin() }) { Text("Spin") }
 }`,
   },
+
+  "karaoke-captions": {
+    apis: ["animateFloatAsState", "animateColorAsState", "graphicsLayer"],
+    code: c`val words = listOf("Ship", "smooth", "60fps", "motion")
+var active by remember { mutableIntStateOf(0) }
+LaunchedEffect(Unit) { while (true) { delay(550); active = (active + 1) % words.size } }
+
+Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    words.forEachIndexed { i, word ->
+        val on = active == i
+        val scale by animateFloatAsState(if (on) 1.18f else 1f, spring(dampingRatio = 0.6f), label = "s")
+        val y by animateFloatAsState(if (on) -3f else 0f, spring(dampingRatio = 0.6f), label = "y")
+        val color by animateColorAsState(if (on) Accent else Muted, tween(180), label = "c")
+        Text(word, color = color, modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale; translationY = y.dp.toPx() })
+    }
+}`,
+  },
+
+  "marching-ants": {
+    apis: ["rememberInfiniteTransition", "PathEffect.dashPathEffect", "Canvas"],
+    code: c`val phase by rememberInfiniteTransition(label = "ants").animateFloat(
+    initialValue = 0f,
+    targetValue = 14f, // 8 dash + 6 gap
+    animationSpec = infiniteRepeatable(tween(600, easing = LinearEasing)),
+    label = "phase",
+)
+
+Canvas(Modifier.size(160.dp, 96.dp)) {
+    drawRoundRect(
+        color = Accent,
+        cornerRadius = CornerRadius(12.dp.toPx()),
+        style = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()), phase.dp.toPx())),
+    )
+}`,
+  },
+
+  "sprite-steps": {
+    apis: ["rememberInfiniteTransition", "graphicsLayer", "clipToBounds"],
+    code: c`val frames = 6
+val frameDp = 48.dp
+val raw by rememberInfiniteTransition(label = "sprite").animateFloat(
+    initialValue = 0f,
+    targetValue = frames.toFloat(),
+    animationSpec = infiniteRepeatable(tween(720, easing = LinearEasing)),
+    label = "frame",
+)
+
+Box(Modifier.size(frameDp).clipToBounds()) {
+    Image(
+        painter = painterResource(R.drawable.sprite_sheet),
+        contentDescription = null,
+        modifier = Modifier
+            .requiredSize(frameDp * frames, frameDp)
+            .graphicsLayer { translationX = -(raw.toInt() % frames) * frameDp.toPx() },
+    )
+}`,
+  },
+
+  circumscribe: {
+    apis: ["Animatable", "PathMeasure", "Canvas"],
+    code: c`val start = remember { Animatable(0f) }
+val end = remember { Animatable(0f) }
+
+LaunchedEffect(trigger) {
+    start.snapTo(0f); end.snapTo(0f)
+    end.animateTo(1f, tween(550, easing = FastOutSlowInEasing))
+    delay(350)
+    start.animateTo(1f, tween(450, easing = FastOutLinearInEasing))
+}
+
+Box(contentAlignment = Alignment.Center) {
+    Text("y = mx + b", Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+    Canvas(Modifier.matchParentSize()) {
+        val full = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(10.dp.toPx()))) }
+        val seg = Path()
+        val pm = PathMeasure().apply { setPath(full, false) }
+        pm.getSegment(pm.length * start.value, pm.length * end.value, seg, true)
+        drawPath(seg, Coral, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+    }
+}`,
+  },
+
+  "stagger-grid": {
+    apis: ["rememberInfiniteTransition", "graphicsLayer", "hypot"],
+    code: c`val cols = 5; val rows = 3
+val t by rememberInfiniteTransition(label = "grid").animateFloat(
+    0f, 1f, infiniteRepeatable(tween(2000, easing = LinearEasing)), label = "t",
+)
+
+Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    repeat(rows) { r ->
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(cols) { c ->
+                val dist = hypot((c - 2).toDouble(), (r - 1).toDouble()).toFloat()
+                val phase = ((t - dist * 0.08f) % 1f + 1f) % 1f
+                val p = if (phase < 0.55f) sin((phase / 0.55f) * PI).toFloat() else 0f
+                Box(
+                    Modifier
+                        .size(20.dp)
+                        .graphicsLayer { scaleX = 1f - p * 0.45f; scaleY = 1f - p * 0.45f }
+                        .background(lerp(Track, Accent, p), RoundedCornerShape(4.dp))
+                )
+            }
+        }
+    }
+}`,
+  },
+
+  "code-morph": {
+    apis: ["animateDpAsState", "animateFloatAsState", "graphicsLayer"],
+    code: c`val lineH = 26.dp
+var activeLine by remember { mutableIntStateOf(0) }
+val barY by animateDpAsState(lineH * activeLine, spring(dampingRatio = 0.8f, stiffness = 300f), label = "bar")
+
+Box {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(lineH)
+            .graphicsLayer { translationY = barY.toPx() }
+            .background(Lime.copy(alpha = 0.18f), RoundedCornerShape(4.dp))
+    )
+    Column {
+        lines.forEachIndexed { i, text ->
+            val alpha by animateFloatAsState(if (i == activeLine) 1f else 0.32f, tween(240), label = "a")
+            Text(text, Modifier.height(lineH).graphicsLayer { this.alpha = alpha }.clickable { activeLine = i })
+        }
+    }
+}`,
+  },
+
+  "magnetic-button": {
+    apis: ["Animatable", "pointerInput", "tanh"],
+    code: c`val x = remember { Animatable(0f) }
+val y = remember { Animatable(0f) }
+val scale = remember { Animatable(1f) }
+val scope = rememberCoroutineScope()
+
+Box(
+    Modifier
+        .graphicsLayer { translationX = x.value; translationY = y.value; scaleX = scale.value; scaleY = scale.value }
+        .pointerInput(Unit) {
+            detectDragGestures(
+                onDragStart = { scope.launch { scale.animateTo(1.06f) } },
+                onDrag = { _, drag ->
+                    scope.launch {
+                        x.snapTo((tanh((x.value + drag.x) / 60.0) * 18.dp.toPx()).toFloat())
+                        y.snapTo((tanh((y.value + drag.y) / 60.0) * 18.dp.toPx()).toFloat())
+                    }
+                },
+                onDragEnd = {
+                    scope.launch {
+                        launch { x.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 260f)) }
+                        launch { y.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 260f)) }
+                        launch { scale.animateTo(1f) }
+                    }
+                },
+            )
+        }
+) { PillButton("Explore") }`,
+  },
+
+  "smooth-chase": {
+    apis: ["animateOffsetAsState", "spring", "pointerInput"],
+    code: c`var target by remember { mutableStateOf(Offset(80f, 40f)) }
+// Critically damped spring (dampingRatio = 1f) chases smoothly while preserving velocity
+val pos by animateOffsetAsState(
+    targetValue = target,
+    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 140f),
+    label = "chase",
+)
+
+Box(
+    Modifier
+        .fillMaxSize()
+        .pointerInput(Unit) { detectDragGestures { change, _ -> target = change.position } }
+) {
+    Box(
+        Modifier
+            .graphicsLayer { translationX = pos.x - 14.dp.toPx(); translationY = pos.y - 14.dp.toPx() }
+            .size(28.dp)
+            .border(2.5.dp, Accent, CircleShape)
+    )
+}`,
+  },
+
+  "curve-plot": {
+    apis: ["rememberInfiniteTransition", "PathMeasure", "Canvas"],
+    code: c`val p by rememberInfiniteTransition(label = "plot").animateFloat(
+    0f, 1f, infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing)), label = "p",
+)
+
+Canvas(Modifier.size(160.dp, 76.dp)) {
+    val seg = Path()
+    val pm = PathMeasure().apply { setPath(wavePath(size), false) }
+    val dist = pm.length * p
+    pm.getSegment(0f, dist, seg, true)
+    drawPath(seg, Accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+    drawCircle(Coral, radius = 5.dp.toPx(), center = pm.getPosition(dist))
+}`,
+  },
+
+  "timeline-scrub": {
+    apis: ["Slider", "graphicsLayer", "lerp"],
+    code: c`var t by remember { mutableFloatStateOf(0f) }
+
+Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+        val scale = if (t < 0.5f) lerp(0.5f, 1.15f, t * 2f) else lerp(1.15f, 1f, (t - 0.5f) * 2f)
+        val radius = if (t < 0.5f) lerp(24f, 8f, t * 2f) else lerp(8f, 24f, (t - 0.5f) * 2f)
+        Box(
+            Modifier
+                .size(44.dp)
+                .graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = t * 180f }
+                .background(Accent, RoundedCornerShape(radius.dp))
+        )
+        val badge = ((t - 0.45f) / 0.25f).coerceIn(0f, 1f)
+        Box(
+            Modifier
+                .size(16.dp)
+                .graphicsLayer { alpha = badge; scaleX = 0.4f + badge * 0.6f; scaleY = 0.4f + badge * 0.6f }
+                .background(Lime, CircleShape)
+        )
+    }
+    Slider(value = t, onValueChange = { t = it })
+}`,
+  },
+
+  "motion-path": {
+    apis: ["rememberInfiniteTransition", "PathMeasure", "atan2"],
+    code: c`val t by rememberInfiniteTransition(label = "path").animateFloat(
+    0f, 1f, infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "t",
+)
+val pm = remember { PathMeasure().apply { setPath(cubicCurvePath, false) } }
+val pos = pm.getPosition(pm.length * t)
+val tan = pm.getTangent(pm.length * t)
+val deg = Math.toDegrees(atan2(tan.y.toDouble(), tan.x.toDouble())).toFloat()
+
+Arrow(
+    Modifier.graphicsLayer {
+        translationX = pos.x
+        translationY = pos.y
+        rotationZ = deg
+    }
+)`,
+  },
+
+  "orbit-3d": {
+    apis: ["rememberInfiniteTransition", "graphicsLayer", "zIndex"],
+    code: c`val count = 4
+val radius = 76.dp
+val base by rememberInfiniteTransition(label = "orbit").animateFloat(
+    0f, (2 * PI).toFloat(), infiniteRepeatable(tween(4800, easing = LinearEasing)), label = "a",
+)
+
+Box(contentAlignment = Alignment.Center) {
+    repeat(count) { i ->
+        val a = base + (i.toFloat() / count) * (2 * PI).toFloat()
+        val depth = cos(a)
+        val scale = 0.68f + (depth + 1f) * 0.2f
+        Box(
+            Modifier
+                .zIndex(depth)
+                .graphicsLayer {
+                    cameraDistance = 12 * density
+                    translationX = sin(a) * radius.toPx()
+                    translationY = depth * 12.dp.toPx()
+                    scaleX = scale; scaleY = scale
+                    alpha = 0.35f + (depth + 1f) * 0.325f
+                }
+                .size(36.dp, 48.dp)
+                .background(OrbitColors[i], RoundedCornerShape(8.dp))
+        )
+    }
+}`,
+  },
+
+  "transform-box": {
+    apis: ["detectDragGestures", "graphicsLayer", "rotationZ"],
+    code: c`var offset by remember { mutableStateOf(Offset.Zero) }
+var width by remember { mutableStateOf(110.dp) }
+var height by remember { mutableStateOf(76.dp) }
+var angle by remember { mutableFloatStateOf(0f) }
+
+Box(
+    Modifier
+        .graphicsLayer { translationX = offset.x; translationY = offset.y; rotationZ = angle }
+        .size(width, height)
+        .border(2.dp, Accent, RoundedCornerShape(4.dp))
+        .pointerInput(Unit) { detectDragGestures { _, drag -> offset += drag } }
+) {
+    // Top rotation knob
+    Box(
+        Modifier
+            .align(Alignment.TopCenter).offset(y = (-24).dp).size(14.dp).background(Coral, CircleShape)
+            .pointerInput(Unit) { detectDragGestures { _, drag -> angle += drag.x * 0.5f } }
+    )
+    // Bottom-right resize knob
+    Box(
+        Modifier
+            .align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(12.dp).background(Color.White).border(2.dp, Accent)
+            .pointerInput(Unit) {
+                detectDragGestures { _, drag ->
+                    width = (width + drag.x.toDp()).coerceAtLeast(56.dp)
+                    height = (height + drag.y.toDp()).coerceAtLeast(44.dp)
+                }
+            }
+    )
+}`,
+  },
 };

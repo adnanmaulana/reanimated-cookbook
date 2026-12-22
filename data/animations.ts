@@ -4,6 +4,7 @@ import { more } from "./animations-more";
 import { extra } from "./animations-extra";
 import { plus } from "./animations-plus";
 import { final } from "./animations-final";
+import { threads } from "./animations-threads";
 
 const core: Animation[] = [
   {
@@ -1015,5 +1016,5 @@ const core: Animation[] = [
   }
 ];
 
-// The original 48, then the everyday UI additions from data/animations-more.ts and data/animations-extra.ts
-export const animations: Animation[] = [...core, ...more, ...extra, ...plus, ...final];
+// The original 48, then the additional batches
+export const animations: Animation[] = [...core, ...more, ...extra, ...plus, ...final, ...threads];

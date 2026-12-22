@@ -2642,4 +2642,282 @@ VStack(spacing: 0) {
 // Wedge: a Shape that moves to center and addArc(start, end). For per-segment ticks, read the
 // live angle with a custom Animatable modifier and fire .sensoryFeedback(.selection) on each edge`,
   },
+
+  "karaoke-captions": {
+    apis: ["withAnimation", ".scaleEffect", ".spring"],
+    code: c`let words = ["Ship", "smooth", "60fps", "motion"]
+@State private var active = 0
+
+HStack(spacing: 6) {
+    ForEach(words.indices, id: \.self) { i in
+        let on = active == i
+        Text(words[i])
+            .font(.headline)
+            .foregroundStyle(on ? Color.accentColor : .secondary)
+            .scaleEffect(on ? 1.18 : 1)
+            .offset(y: on ? -3 : 0)
+            .animation(.spring(response: 0.28, dampingFraction: 0.65), value: active)
+    }
+}
+.task {
+    while !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(550))
+        active = (active + 1) % words.count
+    }
+}`,
+  },
+
+  "marching-ants": {
+    apis: ["StrokeStyle(dashPhase:)", ".repeatForever", ".linear"],
+    code: c`@State private var phase: CGFloat = 0
+
+RoundedRectangle(cornerRadius: 12)
+    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6], dashPhase: phase))
+    .frame(width: 160, height: 96)
+    .onAppear {
+        withAnimation(.linear(duration: 0.6).repeatForever(autoreverses: false)) {
+            phase = -14 // one full dash + gap cycle
+        }
+    }`,
+  },
+
+  "sprite-steps": {
+    apis: ["TimelineView(.periodic)", ".offset", ".clipped"],
+    code: c`let frames = 6
+let frameW: CGFloat = 48
+
+TimelineView(.periodic(from: .now, by: 0.12)) { context in
+    let step = Int(context.date.timeIntervalSinceReferenceDate / 0.12) % frames
+    Image("sprite-sheet")
+        .resizable()
+        .frame(width: frameW * CGFloat(frames), height: frameW, alignment: .leading)
+        .offset(x: -CGFloat(step) * frameW)
+        .frame(width: frameW, height: frameW, alignment: .leading)
+        .clipped()
+}`,
+  },
+
+  circumscribe: {
+    apis: [".trim(from:to:)", "withAnimation", "RoundedRectangle"],
+    code: c`@State private var start: CGFloat = 0
+@State private var end: CGFloat = 0
+
+func highlight() {
+    start = 0; end = 0
+    withAnimation(.easeOut(duration: 0.55)) { end = 1 } completion: {
+        withAnimation(.easeIn(duration: 0.45).delay(0.35)) { start = 1 }
+    }
+}
+
+Text("y = mx + b")
+    .padding(.horizontal, 18).padding(.vertical, 10)
+    .overlay(
+        RoundedRectangle(cornerRadius: 10)
+            .trim(from: start, to: end)
+            .stroke(Color.pink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+    )`,
+  },
+
+  "stagger-grid": {
+    apis: ["TimelineView(.animation)", "hypot", ".scaleEffect"],
+    code: c`let cols = 5, rows = 3
+
+TimelineView(.animation) { context in
+    let t = context.date.timeIntervalSinceReferenceDate
+    LazyVGrid(columns: Array(repeating: GridItem(.fixed(20), spacing: 6), count: cols), spacing: 6) {
+        ForEach(0..<(cols * rows), id: \.self) { i in
+            let dist = hypot(Double(i % cols) - 2, Double(i / cols) - 1)
+            let phase = (t * 0.5 - dist * 0.08).truncatingRemainder(dividingBy: 1)
+            let p = max(0, sin(max(0, min(1, phase * 1.8)) * .pi))
+            RoundedRectangle(cornerRadius: 4)
+                .fill(p > 0.2 ? Color.accentColor.opacity(0.3 + p * 0.7) : Color.secondary.opacity(0.25))
+                .frame(width: 20, height: 20)
+                .scaleEffect(1 - p * 0.45)
+        }
+    }
+}`,
+  },
+
+  "code-morph": {
+    apis: ["matchedGeometryEffect", "withAnimation", ".opacity"],
+    code: c`@Namespace private var ns
+@State private var activeLine = 0
+
+VStack(alignment: .leading, spacing: 0) {
+    ForEach(lines.indices, id: \.self) { i in
+        Text(lines[i])
+            .font(.system(.caption, design: .monospaced))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .opacity(i == activeLine ? 1 : 0.32)
+            .background {
+                if i == activeLine {
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(Color.green.opacity(0.2))
+                        .matchedGeometryEffect(id: "focus", in: ns)
+                }
+            }
+            .onTapGesture {
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { activeLine = i }
+            }
+    }
+}`,
+  },
+
+  "magnetic-button": {
+    apis: ["DragGesture", "tanh", ".spring"],
+    code: c`@State private var offset: CGSize = .zero
+@State private var pressed = false
+
+PillButton("Explore")
+    .scaleEffect(pressed ? 1.06 : 1)
+    .offset(offset)
+    .gesture(
+        DragGesture(minimumDistance: 0)
+            .onChanged { v in
+                pressed = true
+                offset = CGSize(
+                    width: tanh(v.translation.width / 60) * 18,
+                    height: tanh(v.translation.height / 60) * 18
+                )
+            }
+            .onEnded { _ in
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) {
+                    pressed = false
+                    offset = .zero
+                }
+            }
+    )`,
+  },
+
+  "smooth-chase": {
+    apis: ["DragGesture", ".spring(duration:bounce:)", ".position"],
+    code: c`@State private var target = CGPoint(x: 90, y: 50)
+
+// Critically damped spring (bounce: 0) preserves momentum when target jumps mid-flight
+ZStack {
+    Circle()
+        .strokeBorder(Color.accentColor, lineWidth: 2.5)
+        .background(Circle().fill(Color.accentColor.opacity(0.12)))
+        .frame(width: 28, height: 28)
+        .position(target)
+        .animation(.spring(duration: 0.55, bounce: 0), value: target)
+}
+.contentShape(Rectangle())
+.gesture(DragGesture(minimumDistance: 0).onChanged { target = $0.location })`,
+  },
+
+  "curve-plot": {
+    apis: ["Animatable", ".trim(from:to:)", ".repeatForever"],
+    code: c`@State private var progress: CGFloat = 0
+
+ZStack {
+    WaveShape()
+        .trim(from: 0, to: progress)
+        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+    Circle()
+        .fill(Color.pink)
+        .frame(width: 10, height: 10)
+        .position(x: 10 + progress * 140, y: 38 - sin(progress * .pi * 2) * 26)
+}
+.frame(width: 160, height: 76)
+.onAppear {
+    withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: false)) {
+        progress = 1
+    }
+}`,
+  },
+
+  "timeline-scrub": {
+    apis: ["Slider", ".scaleEffect", ".rotationEffect"],
+    code: c`@State private var t: Double = 0
+
+VStack(spacing: 16) {
+    ZStack {
+        RoundedRectangle(cornerRadius: t < 0.5 ? 24 - t * 32 : 8 + (t - 0.5) * 32)
+            .fill(Color.accentColor)
+            .frame(width: 44, height: 44)
+            .scaleEffect(t < 0.5 ? 0.5 + t * 1.3 : 1.15 - (t - 0.5) * 0.3)
+            .rotationEffect(.degrees(t * 180))
+
+        let badge = max(0, min(1, (t - 0.45) / 0.25))
+        Circle().fill(Color.green).frame(width: 16, height: 16)
+            .opacity(badge)
+            .scaleEffect(0.4 + badge * 0.6)
+    }
+    Slider(value: $t, in: 0...1)
+}`,
+  },
+
+  "motion-path": {
+    apis: ["GeometryEffect", "Animatable", "atan2"],
+    code: c`struct BezierFollow: GeometryEffect {
+    var t: CGFloat
+    var animatableData: CGFloat { get { t } set { t = newValue } }
+    let p0 = CGPoint(x: 10, y: 70), p1 = CGPoint(x: 55, y: -10)
+    let p2 = CGPoint(x: 135, y: 120), p3 = CGPoint(x: 190, y: 24)
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let u = 1 - t
+        let x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x
+        let y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y
+        let dx = 3*u*u*(p1.x - p0.x) + 6*u*t*(p2.x - p1.x) + 3*t*t*(p3.x - p2.x)
+        let dy = 3*u*u*(p1.y - p0.y) + 6*u*t*(p2.y - p1.y) + 3*t*t*(p3.y - p2.y)
+        let transform = CGAffineTransform(translationX: x, y: y).rotated(by: atan2(dy, dx))
+        return ProjectionTransform(transform)
+    }
+}
+
+Arrow().modifier(BezierFollow(t: progress))
+    .onAppear { withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { progress = 1 } }`,
+  },
+
+  "orbit-3d": {
+    apis: ["TimelineView(.animation)", ".zIndex", ".scaleEffect"],
+    code: c`let count = 4
+let radius: CGFloat = 76
+
+TimelineView(.animation) { context in
+    let base = context.date.timeIntervalSinceReferenceDate * 1.3
+    ZStack {
+        ForEach(0..<count, id: \.self) { i in
+            let a = base + (Double(i) / Double(count)) * .pi * 2
+            let depth = cos(a) // -1 back, +1 front
+            RoundedRectangle(cornerRadius: 8)
+                .fill(colors[i])
+                .frame(width: 36, height: 48)
+                .scaleEffect(0.68 + (depth + 1) * 0.2)
+                .opacity(0.35 + (depth + 1) * 0.325)
+                .offset(x: sin(a) * radius, y: depth * 12)
+                .zIndex(depth)
+        }
+    }
+}`,
+  },
+
+  "transform-box": {
+    apis: ["DragGesture", ".rotationEffect", ".offset"],
+    code: c`@State private var offset: CGSize = .zero
+@State private var size = CGSize(width: 110, height: 76)
+@State private var angle: Angle = .zero
+
+Rectangle()
+    .stroke(Color.accentColor, lineWidth: 2)
+    .background(Color.accentColor.opacity(0.1))
+    .frame(width: size.width, height: size.height)
+    .overlay(alignment: .top) {
+        Circle().fill(.pink).frame(width: 14, height: 14).offset(y: -24)
+            .gesture(DragGesture().onChanged { angle += .degrees($0.translation.width * 0.05) })
+    }
+    .overlay(alignment: .bottomTrailing) {
+        Rectangle().fill(.white).stroke(Color.accentColor, lineWidth: 2).frame(width: 12, height: 12).offset(x: 6, y: 6)
+            .gesture(DragGesture().onChanged {
+                size.width = max(56, size.width + $0.translation.width * 0.1)
+                size.height = max(44, size.height + $0.translation.height * 0.1)
+            })
+    }
+    .rotationEffect(angle)
+    .offset(offset)
+    .gesture(DragGesture().onChanged { offset = $0.translation })`,
+  },
 };

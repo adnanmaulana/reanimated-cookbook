@@ -3316,4 +3316,377 @@ Column(children: [
   FilledButton(onPressed: spin, child: const Text('Spin')),
 ]);`,
   },
+
+  "karaoke-captions": {
+    apis: ["AnimatedScale", "AnimatedDefaultTextStyle", "Timer.periodic"],
+    code: c`const words = ['Ship', 'smooth', '60fps', 'motion'];
+int active = 0;
+
+@override
+void initState() {
+  super.initState();
+  _timer = Timer.periodic(const Duration(milliseconds: 550), (_) {
+    setState(() => active = (active + 1) % words.length);
+  });
+}
+
+Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    for (int i = 0; i < words.length; i++)
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: AnimatedScale(
+          scale: active == i ? 1.18 : 1,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutBack,
+          child: AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 180),
+            style: TextStyle(fontWeight: FontWeight.w700, color: active == i ? Accent : Muted),
+            child: Text(words[i]),
+          ),
+        ),
+      ),
+  ],
+);`,
+  },
+
+  "marching-ants": {
+    apis: ["AnimationController", "CustomPainter", "PathMetrics"],
+    code: c`late final AnimationController c = AnimationController(
+  vsync: this,
+  duration: const Duration(milliseconds: 600),
+)..repeat();
+
+AnimatedBuilder(
+  animation: c,
+  builder: (_, __) => CustomPaint(
+    size: const Size(160, 96),
+    painter: _MarchingAntsPainter(offset: c.value * 14), // 8 dash + 6 gap
+  ),
+);
+
+class _MarchingAntsPainter extends CustomPainter {
+  final double offset;
+  _MarchingAntsPainter({required this.offset});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)));
+    final paint = Paint()..color = Accent..style = PaintingStyle.stroke..strokeWidth = 2.5;
+    for (final metric in path.computeMetrics()) {
+      for (double d = -offset; d < metric.length; d += 14) {
+        canvas.drawPath(metric.extractPath(d.clamp(0, metric.length), (d + 8).clamp(0, metric.length)), paint);
+      }
+    }
+  }
+  @override bool shouldRepaint(_MarchingAntsPainter old) => old.offset != offset;
+}`,
+  },
+
+  "sprite-steps": {
+    apis: ["AnimationController", "AnimatedBuilder", "Transform.translate"],
+    code: c`const frames = 6;
+const frameW = 48.0;
+late final AnimationController c = AnimationController(
+  vsync: this,
+  duration: const Duration(milliseconds: 720),
+)..repeat();
+
+ClipRect(
+  child: SizedBox(
+    width: frameW,
+    height: frameW,
+    child: AnimatedBuilder(
+      animation: c,
+      builder: (_, child) {
+        final index = (c.value * frames).floor() % frames;
+        return Transform.translate(offset: Offset(-index * frameW, 0), child: child);
+      },
+      child: Image.asset('assets/sprite.png', width: frameW * frames, height: frameW, fit: BoxFit.fill),
+    ),
+  ),
+);`,
+  },
+
+  circumscribe: {
+    apis: ["AnimationController", "PathMetrics", "CustomPainter"],
+    code: c`late final AnimationController c = AnimationController(
+  vsync: this,
+  duration: const Duration(milliseconds: 1400),
+);
+
+void highlight() => c.forward(from: 0);
+
+Stack(
+  alignment: Alignment.center,
+  children: [
+    const Padding(padding: EdgeInsets.symmetric(horizontal: 18, vertical: 10), child: Text('y = mx + b')),
+    Positioned.fill(
+      child: AnimatedBuilder(
+        animation: c,
+        builder: (_, __) {
+          // 0..0.45 draws the outline in, 0.65..1 erases it from the start
+          final start = ((c.value - 0.65) / 0.35).clamp(0.0, 1.0);
+          final end = (c.value / 0.45).clamp(0.0, 1.0);
+          return CustomPaint(painter: _TrimBorderPainter(start: start, end: end));
+        },
+      ),
+    ),
+  ],
+);`,
+  },
+
+  "stagger-grid": {
+    apis: ["AnimationController", "Interval", "Transform.scale"],
+    code: c`const cols = 5, rows = 3;
+late final AnimationController c = AnimationController(
+  vsync: this,
+  duration: const Duration(milliseconds: 2000),
+)..repeat();
+
+GridView.count(
+  crossAxisCount: cols,
+  shrinkWrap: true,
+  mainAxisSpacing: 6,
+  crossAxisSpacing: 6,
+  children: [
+    for (int i = 0; i < cols * rows; i++)
+      AnimatedBuilder(
+        animation: c,
+        builder: (_, __) {
+          final dist = Offset((i % cols) - 2.0, (i ~/ cols) - 1.0).distance;
+          final delay = dist * 0.08;
+          final t = ((c.value - delay) % 1.0);
+          final p = t < 0.25 ? Curves.easeOut.transform(t / 0.25) : t < 0.55 ? 1 - Curves.easeIn.transform((t - 0.25) / 0.3) : 0.0;
+          return Transform.scale(
+            scale: 1 - p * 0.45,
+            child: DecoratedBox(decoration: BoxDecoration(color: Color.lerp(Track, Accent, p), borderRadius: BorderRadius.circular(4))),
+          );
+        },
+      ),
+  ],
+);`,
+  },
+
+  "code-morph": {
+    apis: ["AnimatedPositioned", "AnimatedOpacity"],
+    code: c`const lineH = 26.0;
+int activeLine = 0;
+
+Stack(
+  children: [
+    AnimatedPositioned(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      top: activeLine * lineH,
+      left: 0,
+      right: 0,
+      height: lineH,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Lime.withValues(alpha: 0.18),
+          border: const Border(left: BorderSide(color: Lime, width: 2)),
+        ),
+      ),
+    ),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int i = 0; i < lines.length; i++)
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 240),
+            opacity: i == activeLine ? 1 : 0.32,
+            child: SizedBox(height: lineH, child: Text(lines[i])),
+          ),
+      ],
+    ),
+  ],
+);`,
+  },
+
+  "magnetic-button": {
+    apis: ["GestureDetector", "SpringSimulation", "AnimationController"],
+    code: c`const maxPull = 18.0;
+Offset pull = Offset.zero;
+bool pressed = false;
+late final AnimationController c = AnimationController.unbounded(vsync: this);
+
+void springHome() {
+  final start = pull;
+  c.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 260, damping: 14), 0, 1, 0));
+  c.addListener(() => setState(() => pull = Offset.lerp(start, Offset.zero, c.value)!));
+}
+
+GestureDetector(
+  onPanStart: (_) => setState(() => pressed = true),
+  onPanUpdate: (d) => setState(() {
+    final next = pull + d.delta * 0.35;
+    pull = Offset(next.dx.clamp(-maxPull, maxPull), next.dy.clamp(-maxPull, maxPull));
+  }),
+  onPanEnd: (_) { pressed = false; springHome(); },
+  child: Transform.translate(
+    offset: pull,
+    child: AnimatedScale(scale: pressed ? 1.06 : 1, duration: const Duration(milliseconds: 140), child: const PillButton('Explore')),
+  ),
+);`,
+  },
+
+  "smooth-chase": {
+    apis: ["Ticker", "GestureDetector", "Transform.translate"],
+    code: c`Offset target = const Offset(80, 40), pos = const Offset(80, 40), vel = Offset.zero;
+Duration _last = Duration.zero;
+late final Ticker _ticker = createTicker((elapsed) {
+  final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
+  _last = elapsed;
+  // Critically damped spring: stiffness = 120, damping = 22
+  final acc = (target - pos) * 120 - vel * 22;
+  vel += acc * dt;
+  setState(() => pos += vel * dt);
+})..start();
+
+GestureDetector(
+  onPanUpdate: (d) => target = d.localPosition,
+  child: Stack(children: [
+    Positioned(left: pos.dx - 13, top: pos.dy - 13, child: const Reticle()),
+  ]),
+);`,
+  },
+
+  "curve-plot": {
+    apis: ["AnimationController", "CustomPainter", "PathMetrics"],
+    code: c`late final AnimationController c = AnimationController(
+  vsync: this,
+  duration: const Duration(milliseconds: 2200),
+)..repeat();
+
+AnimatedBuilder(
+  animation: c,
+  builder: (_, __) => CustomPaint(
+    size: const Size(160, 76),
+    painter: _WavePlotPainter(progress: Curves.easeInOutCubic.transform(c.value)),
+  ),
+);
+
+// Inside _WavePlotPainter.paint:
+// final metric = wavePath.computeMetrics().first;
+// final dist = metric.length * progress;
+// canvas.drawPath(metric.extractPath(0, dist), strokePaint);
+// final tip = metric.getTangentForOffset(dist)!.position;
+// canvas.drawCircle(tip, 5, dotPaint);`,
+  },
+
+  "timeline-scrub": {
+    apis: ["AnimationController", "Tween", "Interval"],
+    code: c`late final AnimationController c = AnimationController(vsync: this);
+
+late final Animation<double> scale = TweenSequence([
+  TweenSequenceItem(tween: Tween(begin: 0.5, end: 1.15), weight: 50),
+  TweenSequenceItem(tween: Tween(begin: 1.15, end: 1.0), weight: 50),
+]).animate(c);
+late final Animation<double> badge = CurvedAnimation(parent: c, curve: const Interval(0.45, 0.75, curve: Curves.easeOut));
+
+Column(children: [
+  AnimatedBuilder(
+    animation: c,
+    builder: (_, __) => Stack(alignment: Alignment.center, children: [
+      Transform.rotate(angle: c.value * pi, child: Transform.scale(scale: scale.value, child: const Box())),
+      Opacity(opacity: badge.value, child: Transform.scale(scale: 0.4 + badge.value * 0.6, child: const BadgeDot())),
+    ]),
+  ),
+  Slider(value: c.value, onChanged: (v) => setState(() => c.value = v)),
+]);`,
+  },
+
+  "motion-path": {
+    apis: ["AnimationController", "PathMetrics", "getTangentForOffset"],
+    code: c`late final AnimationController c = AnimationController(
+  vsync: this,
+  duration: const Duration(milliseconds: 2400),
+)..repeat(reverse: true);
+
+final path = Path()
+  ..moveTo(10, 70)
+  ..cubicTo(55, -10, 135, 120, 190, 24);
+late final metric = path.computeMetrics().first;
+
+AnimatedBuilder(
+  animation: c,
+  builder: (_, child) {
+    final t = Curves.easeInOutCubic.transform(c.value);
+    final tangent = metric.getTangentForOffset(metric.length * t)!;
+    return Transform.translate(
+      offset: tangent.position,
+      child: Transform.rotate(angle: -tangent.angle, child: child),
+    );
+  },
+  child: const Arrow(),
+);`,
+  },
+
+  "orbit-3d": {
+    apis: ["AnimationController", "Matrix4.setEntry", "AnimatedBuilder"],
+    code: c`const count = 4;
+const radius = 76.0;
+late final AnimationController c = AnimationController(
+  vsync: this,
+  duration: const Duration(milliseconds: 4800),
+)..repeat();
+
+AnimatedBuilder(
+  animation: c,
+  builder: (_, __) {
+    final items = List.generate(count, (i) {
+      final a = c.value * 2 * pi + (i / count) * 2 * pi;
+      return (i: i, a: a, depth: cos(a));
+    })..sort((a, b) => a.depth.compareTo(b.depth)); // back-to-front paint order
+
+    return Stack(alignment: Alignment.center, children: [
+      for (final item in items)
+        Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0016)
+            ..translate(sin(item.a) * radius, item.depth * 12)
+            ..scale(0.68 + (item.depth + 1) * 0.2),
+          child: Opacity(opacity: 0.35 + (item.depth + 1) * 0.325, child: OrbitCard(item.i)),
+        ),
+    ]);
+  },
+);`,
+  },
+
+  "transform-box": {
+    apis: ["GestureDetector", "Transform.rotate", "Positioned"],
+    code: c`Offset pos = Offset.zero;
+Size size = const Size(110, 76);
+double angle = 0;
+
+Transform.translate(
+  offset: pos,
+  child: Transform.rotate(
+    angle: angle,
+    child: GestureDetector(
+      onPanUpdate: (d) => setState(() => pos += d.delta),
+      child: Stack(clipBehavior: Clip.none, children: [
+        Container(width: size.width, height: size.height, decoration: BoxDecoration(border: Border.all(color: Accent, width: 2))),
+        Positioned(
+          top: -24, left: size.width / 2 - 8,
+          child: GestureDetector(
+            onPanUpdate: (d) => setState(() => angle += d.delta.dx * 0.015),
+            child: const RotateHandle(),
+          ),
+        ),
+        Positioned(
+          right: -6, bottom: -6,
+          child: GestureDetector(
+            onPanUpdate: (d) => setState(() => size = Size((size.width + d.delta.dx).clamp(56, 260), (size.height + d.delta.dy).clamp(44, 220))),
+            child: const ResizeHandle(),
+          ),
+        ),
+      ]),
+    ),
+  ),
+);`,
+  },
 };

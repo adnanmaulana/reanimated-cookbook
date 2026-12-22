@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   description:
-    "101 React Native Reanimated animations from basic to advanced, each with a live preview, Reanimated 4 code (plus a Reanimated 3 version), Flutter, SwiftUI and Jetpack Compose ports, and a /anim command to paste into AI prompts.",
+    "114 React Native Reanimated animations from basic to advanced, each with a live preview, Reanimated 4 code (plus a Reanimated 3 version), Flutter, SwiftUI and Jetpack Compose ports, and a /anim command to paste into AI prompts.",
   openGraph: { type: "website", siteName: SITE_NAME },
 };
 
